@@ -18,7 +18,6 @@ import {
 import { mesAtual } from "@/lib/financeiro/meses";
 import { obterProjecao } from "@/lib/data/metas";
 import { formatarMoeda } from "@/lib/utils";
-import { LEAD_STAGES_ABERTAS } from "@/types";
 import type { LeadChannel, LeadStage, LeadTemperature } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +43,7 @@ export default async function FunilPage({ searchParams }: PageProps) {
      discordar sobre que horas são. */
   const agora = new Date();
   const [leads, encerrados, carteira, metas] = await Promise.all([
-    listarLeads(LEAD_STAGES_ABERTAS),
+    listarLeads(ETAPAS_ABERTAS),
     listarEncerrados(6),
     obterCarteira(mes),
     obterProjecao(),
@@ -56,7 +55,7 @@ export default async function FunilPage({ searchParams }: PageProps) {
      parados, falta para o fixo) continuam sobre o funil INTEIRO: eles
      respondem "como está o comercial", e um filtro de tela não muda
      isso. Quem o filtro recorta é a lista e o quadro. */
-  const etapa = LEAD_STAGES_ABERTAS.includes(searchParams.etapa as LeadStage)
+  const etapa = ETAPAS_ABERTAS.includes(searchParams.etapa as LeadStage)
     ? (searchParams.etapa as LeadStage)
     : null;
   const canal = (searchParams.canal ?? "").trim() || null;

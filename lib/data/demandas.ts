@@ -1,3 +1,4 @@
+import { umaVezPorRequisicao } from "@/lib/uma-vez";
 import { createClient } from "@/lib/supabase/server";
 import type { Demanda, AreaDaDemanda } from "@/lib/empresa/demandas";
 
@@ -9,7 +10,7 @@ import type { Demanda, AreaDaDemanda } from "@/lib/empresa/demandas";
  * poucas dezenas de linhas, e duas consultas seriam duas verdades
  * possíveis sobre o mesmo instante.
  */
-export async function listarDemandas(): Promise<Demanda[]> {
+export const listarDemandas = umaVezPorRequisicao(async function listarDemandas(): Promise<Demanda[]> {
   const supabase = createClient();
   const { data } = await supabase
     .from("company_tasks")
@@ -27,7 +28,7 @@ export async function listarDemandas(): Promise<Demanda[]> {
     notes: (t.notes as string | null) ?? null,
     done_at: (t.done_at as string | null) ?? null,
   }));
-}
+});
 
 /** Quem pode ser responsável por uma demanda. */
 export async function listarResponsaveis(): Promise<

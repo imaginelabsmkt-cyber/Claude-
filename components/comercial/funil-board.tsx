@@ -25,7 +25,8 @@ import { toast } from "@/lib/ui/toast";
 import { cn, formatarMoeda } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { etapa as metaDaEtapa } from "@/lib/comercial/etapas";
-import { LEAD_STAGES_ABERTAS, LEAD_TEMPERATURE_TONE } from "@/types";
+import { LEAD_TEMPERATURE_TONE } from "@/types";
+import { ETAPAS_ABERTAS } from "@/lib/comercial/etapas";
 import type { LeadStage, LeadWithRelations } from "@/types";
 
 interface FunilBoardProps {
@@ -186,7 +187,7 @@ export function FunilBoard({ leads }: FunilBoardProps) {
 
   const porEtapa = useMemo(() => {
     const mapa = new Map<LeadStage, LeadWithRelations[]>();
-    for (const etapa of LEAD_STAGES_ABERTAS) mapa.set(etapa, []);
+    for (const etapa of ETAPAS_ABERTAS) mapa.set(etapa, []);
     for (const l of local) mapa.get(l.stage)?.push(l);
     return mapa;
   }, [local]);
@@ -223,7 +224,7 @@ export function FunilBoard({ leads }: FunilBoardProps) {
   return (
     <DndContext sensors={sensores} onDragEnd={aoSoltar}>
       <div className="flex gap-3 overflow-x-auto pb-2">
-        {LEAD_STAGES_ABERTAS.map((etapa) => (
+        {ETAPAS_ABERTAS.map((etapa) => (
           <Coluna key={etapa} etapa={etapa} leads={porEtapa.get(etapa) ?? []} />
         ))}
       </div>

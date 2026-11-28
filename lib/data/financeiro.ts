@@ -1,3 +1,4 @@
+import { umaVezPorRequisicao } from "@/lib/uma-vez";
 import { createClient } from "@/lib/supabase/server";
 import {
   agruparPorCategoria,
@@ -34,7 +35,7 @@ const CONFIG_PADRAO: FinancialSettings = {
 };
 
 /** Lê a configuração do módulo (saldo inicial e mês de partida da série). */
-export async function obterConfiguracaoFinanceira(): Promise<FinancialSettings> {
+export const obterConfiguracaoFinanceira = umaVezPorRequisicao(async function obterConfiguracaoFinanceira(): Promise<FinancialSettings> {
   const supabase = createClient();
   const { data } = await supabase
     .from("financial_settings")
@@ -48,10 +49,10 @@ export async function obterConfiguracaoFinanceira(): Promise<FinancialSettings> 
     annual_revenue_goal:
       data.annual_revenue_goal == null ? null : Number(data.annual_revenue_goal),
   };
-}
+});
 
 /** Lista categorias (opcionalmente de um tipo), na ordem de exibição. */
-export async function listarCategorias(
+export const listarCategorias = umaVezPorRequisicao(async function listarCategorias(
   kind?: FinancialKind,
 ): Promise<FinancialCategory[]> {
   const supabase = createClient();
@@ -64,7 +65,7 @@ export async function listarCategorias(
   if (kind) query = query.eq("kind", kind);
   const { data } = await query;
   return data ?? [];
-}
+});
 
 /** Índice de categorias por id, com os metadados usados nos agrupamentos. */
 export function indexarCategorias(
@@ -76,7 +77,7 @@ export function indexarCategorias(
 }
 
 /** Clientes ativos e inativos (id + nome + cor), para selects e rótulos. */
-export async function listarClientesFinanceiro(): Promise<
+export const listarClientesFinanceiro = umaVezPorRequisicao(async function listarClientesFinanceiro(): Promise<
   Pick<Client, "id" | "name" | "color" | "active">[]
 > {
   const supabase = createClient();
@@ -85,7 +86,7 @@ export async function listarClientesFinanceiro(): Promise<
     .select("id, name, color, active")
     .order("name", { ascending: true });
   return data ?? [];
-}
+});
 
 export interface FiltrosLancamentos {
   /** Mês exato de competência ("YYYY-MM"). */
@@ -116,9 +117,42 @@ function normalizarValores<T extends { amount: number | string }>(linha: T): T {
  * Lista lançamentos com relacionamentos resolvidos, aplicando os filtros
  * informados. Ordena por vencimento/descrição para leitura natural.
  */
-export async function listarLancamentos(
+/**
+ * A chave do cache, em ordem fixa.
+ *
+ * `cache` do React compara os argumentos por identidade, e
+ * `{ mes }` escrito em três telas são três objetos diferentes com o
+ * mesmo conteúdo: sem a chave, a MESMA consulta sai três vezes.
+ */
+function chaveDosFiltros(f: FiltrosLancamentos): string {
+  return [
+    f.mes ?? "", f.mesInicio ?? "", f.mesFim ?? "", f.kind ?? "",
+    f.status ?? "", f.categoriaId ?? "", f.clienteId ?? "",
+    f.q?.trim() ?? "",
+  ].join("|");
+}
+
+export function listarLancamentos(
   filtros: FiltrosLancamentos = {},
 ): Promise<FinancialEntryWithRelations[]> {
+  return lancamentosPelaChave(chaveDosFiltros(filtros));
+}
+
+const lancamentosPelaChave = umaVezPorRequisicao(async function lancamentosPelaChave(
+  chave: string,
+): Promise<FinancialEntryWithRelations[]> {
+  const [mes, mesInicio, mesFim, kind, status, categoriaId, clienteId, q] =
+    chave.split("|");
+  const filtros: FiltrosLancamentos = {
+    mes: mes || undefined,
+    mesInicio: mesInicio || undefined,
+    mesFim: mesFim || undefined,
+    kind: (kind || undefined) as FiltrosLancamentos["kind"],
+    status: (status || undefined) as FiltrosLancamentos["status"],
+    categoriaId: categoriaId || undefined,
+    clienteId: clienteId || undefined,
+    q: q || undefined,
+  };
   const supabase = createClient();
 
   let query = supabase
@@ -144,7 +178,7 @@ export async function listarLancamentos(
   return ((data ?? []) as unknown as FinancialEntryWithRelations[]).map(
     normalizarValores,
   );
-}
+});
 
 /** Obtém um lançamento pelo id (ou null). */
 export async function obterLancamento(
@@ -164,7 +198,7 @@ export async function obterLancamento(
  * Lançamentos "crus" de um intervalo, usados só para cálculo (sem joins,
  * para não trazer peso desnecessário no encadeamento de saldo).
  */
-async function lancamentosDoIntervalo(
+const lancamentosDoIntervalo = umaVezPorRequisicao(async function lancamentosDoIntervalo(
   mesInicio: string,
   mesFim: string,
 ): Promise<FinancialEntry[]> {
@@ -177,7 +211,7 @@ async function lancamentosDoIntervalo(
     .gte("reference_month", mesInicio)
     .lte("reference_month", mesFim);
   return ((data ?? []) as FinancialEntry[]).map(normalizarValores);
-}
+});
 
 /**
  * Saldo inicial de um mês: parte do saldo configurado e encadeia todos os
@@ -307,7 +341,7 @@ export interface PainelMes {
  * Monta o painel do mês: totais, quebra por categoria, ranking de clientes
  * e as pendências em aberto.
  */
-export async function obterPainelMes(mes: string): Promise<PainelMes> {
+export const obterPainelMes = umaVezPorRequisicao(async function obterPainelMes(mes: string): Promise<PainelMes> {
   const [config, categorias, clientes] = await Promise.all([
     obterConfiguracaoFinanceira(),
     listarCategorias(),
@@ -349,7 +383,7 @@ export async function obterPainelMes(mes: string): Promise<PainelMes> {
       .filter((l) => l.kind === "Despesa" && l.status === "Pendente")
       .sort(ordenarPorVencimento),
   };
-}
+});
 
 /** Uma linha do resumo anual: a categoria e seus valores mês a mês. */
 export interface LinhaResumoAnual {
@@ -384,7 +418,7 @@ export interface ResumoAnual {
  * Consolida um ano inteiro: uma coluna por mês, uma linha por categoria,
  * mais a série de saldos encadeados.
  */
-export async function obterResumoAnual(ano: number): Promise<ResumoAnual> {
+export const obterResumoAnual = umaVezPorRequisicao(async function obterResumoAnual(ano: number): Promise<ResumoAnual> {
   const meses = mesesDoAno(ano);
   const primeiro = meses[0];
   const ultimo = meses[meses.length - 1];
@@ -475,7 +509,7 @@ export async function obterResumoAnual(ano: number): Promise<ResumoAnual> {
       margem: totalReceitas ? resultado / totalReceitas : 0,
     },
   };
-}
+});
 
 /**
  * Quanto cada cliente rendeu no ano, somando tudo que foi lançado
@@ -485,7 +519,7 @@ export async function obterResumoAnual(ano: number): Promise<ResumoAnual> {
  * cadastro: "Kiku Sushi, 8 meses de casa, R$ 2.200 por mês" não diz
  * nada sozinho; "já rendeu R$ 17.600 no ano" diz.
  */
-export async function receitaPorClienteNoAno(
+export const receitaPorClienteNoAno = umaVezPorRequisicao(async function receitaPorClienteNoAno(
   ano: number,
 ): Promise<Record<string, number>> {
   const meses = mesesDoAno(ano);
@@ -496,7 +530,7 @@ export async function receitaPorClienteNoAno(
     total[l.client_id] = arredondar((total[l.client_id] ?? 0) + Number(l.amount));
   }
   return total;
-}
+});
 
 /**
  * Quanto saiu em cada categoria no ano, por id de categoria.
@@ -509,7 +543,7 @@ export async function receitaPorClienteNoAno(
  * Conta tudo que foi LANÇADO, pago ou não, pela mesma régua do resto
  * do sistema (o mês é o que foi lançado, como na planilha).
  */
-export async function despesaPorCategoriaNoAno(
+export const despesaPorCategoriaNoAno = umaVezPorRequisicao(async function despesaPorCategoriaNoAno(
   ano: number,
 ): Promise<Record<string, { valor: number; quantos: number }>> {
   const meses = mesesDoAno(ano);
@@ -524,7 +558,7 @@ export async function despesaPorCategoriaNoAno(
     };
   }
   return total;
-}
+});
 
 /** Lista as recorrências cadastradas, com categoria e cliente resolvidos. */
 export async function listarRecorrencias(): Promise<

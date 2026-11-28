@@ -18,7 +18,7 @@ import { quandoEhAReuniao, reuniaoPassou } from "@/lib/comercial/reuniao";
 import { situacaoDoLancamento } from "@/lib/financeiro/vencimento";
 import { mesAtual, hojeISO } from "@/lib/financeiro/meses";
 import { formatarMoeda } from "@/lib/utils";
-import { LEAD_STAGES_ABERTAS } from "@/types";
+import { ETAPAS_ABERTAS } from "@/lib/comercial/etapas";
 import type { AtividadeComDono } from "@/lib/data/comercial";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +46,7 @@ export default async function FilaPage() {
 
   const [atividades, leads, lancamentos, demandas, responsaveis] = await Promise.all([
     listarAtividades({ abertas: true }),
-    listarLeads(LEAD_STAGES_ABERTAS),
+    listarLeads(ETAPAS_ABERTAS),
     listarLancamentos({ mes }),
     listarDemandas(),
     listarResponsaveis(),

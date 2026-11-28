@@ -1,3 +1,4 @@
+import { umaVezPorRequisicao } from "@/lib/uma-vez";
 import { createClient } from "@/lib/supabase/server";
 import type { Contratacao, Premissas } from "@/lib/metas/projecao";
 import type { ContaFixa } from "@/lib/metas/custo-fixo";
@@ -32,7 +33,7 @@ const PADRAO: Premissas = {
  * ATUALIZAR.sql não rodar no Supabase, a tela abre e mostra a conta
  * com os números da planilha, em vez de uma página de erro.
  */
-export async function obterPremissas(): Promise<{
+export const obterPremissas = umaVezPorRequisicao(async function obterPremissas(): Promise<{
   premissas: Premissas;
   noBanco: boolean;
 }> {
@@ -66,13 +67,13 @@ export async function obterPremissas(): Promise<{
       mesDaMeta: linha.mes_da_meta as string,
     },
   };
-}
+});
 
 export interface ContratacaoComNota extends Contratacao {
   nota: string | null;
 }
 
-export async function listarContratacoes(): Promise<ContratacaoComNota[]> {
+export const listarContratacoes = umaVezPorRequisicao(async function listarContratacoes(): Promise<ContratacaoComNota[]> {
   const supabase = createClient();
   const { data } = await supabase
     .from("growth_hires" as never)
@@ -92,10 +93,10 @@ export async function listarContratacoes(): Promise<ContratacaoComNota[]> {
     clt: Boolean(h.clt),
     nota: (h.notes as string | null) ?? null,
   }));
-}
+});
 
 /** Quantos clientes novos entram em cada mês, por "YYYY-MM". */
-export async function obterRitmo(): Promise<Record<string, number>> {
+export const obterRitmo = umaVezPorRequisicao(async function obterRitmo(): Promise<Record<string, number>> {
   const supabase = createClient();
   const { data } = await supabase
     .from("growth_months" as never)
@@ -106,10 +107,10 @@ export async function obterRitmo(): Promise<Record<string, number>> {
     r[m.reference_month as string] = Number(m.novos_clientes);
   }
   return r;
-}
+});
 
 /** As contas fixas, com início e fim, para o custo fixo mês a mês. */
-export async function listarContasFixasDaProjecao(): Promise<
+export const listarContasFixasDaProjecao = umaVezPorRequisicao(async function listarContasFixasDaProjecao(): Promise<
   (ContaFixa & { description: string })[]
 > {
   const supabase = createClient();
@@ -125,7 +126,7 @@ export async function listarContasFixasDaProjecao(): Promise<
     start_month: r.start_month as string,
     end_month: (r.end_month as string | null) ?? null,
   }));
-}
+});
 
 /**
  * O último DAS que saiu da conta.
@@ -135,7 +136,7 @@ export async function listarContasFixasDaProjecao(): Promise<
  * envelhece a cada reajuste do salário mínimo, lê o último
  * lançamento: é o que o banco debitou de verdade.
  */
-export async function ultimoDasPago(): Promise<number | null> {
+export const ultimoDasPago = umaVezPorRequisicao(async function ultimoDasPago(): Promise<number | null> {
   const supabase = createClient();
   const { data } = await supabase
     .from("financial_entries")
@@ -147,7 +148,7 @@ export async function ultimoDasPago(): Promise<number | null> {
     .maybeSingle();
 
   return data ? Number((data as { amount: number }).amount) : null;
-}
+});
 
 /**
  * A projeção pronta, com tudo que ela leu.
@@ -157,7 +158,7 @@ export async function ultimoDasPago(): Promise<number | null> {
  * números diferentes do mesmo mês, e aí não dá para confiar em
  * nenhuma das duas.
  */
-export async function obterProjecao() {
+export const obterProjecao = umaVezPorRequisicao(async function obterProjecao() {
   const { mesAtual } = await import("@/lib/financeiro/meses");
   const { obterCarteira, listarLeads } = await import("@/lib/data/comercial");
   const { ETAPAS_ABERTAS } = await import("@/lib/comercial/etapas");
@@ -273,4 +274,4 @@ export async function obterProjecao() {
       premissas.ticketNovo,
     ),
   };
-}
+});

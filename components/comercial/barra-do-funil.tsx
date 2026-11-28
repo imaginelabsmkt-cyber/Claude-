@@ -5,9 +5,9 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
   LEAD_CHANNEL_OPTIONS,
-  LEAD_STAGES_ABERTAS,
   LEAD_TEMPERATURE_OPTIONS,
 } from "@/types";
+import { ETAPAS_ABERTAS } from "@/lib/comercial/etapas";
 
 /**
  * Modo de exibição e filtros do funil.
@@ -69,7 +69,7 @@ export function BarraDoFunil({ quantos }: { quantos: number }) {
         onChange={(e) => aplicar("etapa", e.target.value)}
       >
         <option value="todos">Todas as etapas</option>
-        {LEAD_STAGES_ABERTAS.map((s) => (
+        {ETAPAS_ABERTAS.map((s) => (
           <option key={s} value={s}>
             {s}
           </option>

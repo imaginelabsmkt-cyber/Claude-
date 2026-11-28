@@ -302,16 +302,6 @@ export const LEAD_STAGE_OPTIONS: LeadStage[] = [
   "Perdido",
 ];
 
-/** Etapas que aparecem como coluna no quadro do funil. */
-export const LEAD_STAGES_ABERTAS: LeadStage[] = [
-  "Novo lead",
-  "Primeiro contato",
-  "Em conversa",
-  "Diagnóstico",
-  "Reunião marcada",
-  "Proposta apresentada",
-  "Negociação",
-];
 
 export const ACTIVITY_KIND_OPTIONS: ActivityKind[] = [
   "Tarefa",

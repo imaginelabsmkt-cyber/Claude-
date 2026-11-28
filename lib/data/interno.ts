@@ -29,7 +29,6 @@ import {
   contarUrgentes,
   situacaoDoLancamento,
 } from "@/lib/financeiro/vencimento";
-import { LEAD_STAGES_ABERTAS } from "@/types";
 import {
   renovacoesProximas,
   textoRenovacao,
@@ -203,7 +202,7 @@ export async function obterPainelInterno(mes: string): Promise<PainelInterno> {
       listarObrigacoesUrgentes(),
       obterResumoAnual(anoDoMes(mes)),
       listarContratosDeCliente(),
-      listarLeads(LEAD_STAGES_ABERTAS),
+      listarLeads(ETAPAS_ABERTAS),
       obterConfiguracaoFinanceira(),
       receitaPorClienteNoAno(anoDoMes(mes)),
       despesaPorCategoriaNoAno(anoDoMes(mes)),

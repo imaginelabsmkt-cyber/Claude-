@@ -1,3 +1,4 @@
+import { umaVezPorRequisicao } from "@/lib/uma-vez";
 /**
  * Leitura dos contratos de cliente.
  *
@@ -13,7 +14,7 @@ export interface ContratoComCliente extends ClientContract {
 }
 
 /** Todos os contratos, do mais recente para o mais antigo. */
-export async function listarContratosDeCliente(): Promise<ContratoComCliente[]> {
+export const listarContratosDeCliente = umaVezPorRequisicao(async function listarContratosDeCliente(): Promise<ContratoComCliente[]> {
   const supabase = createClient();
   const { data } = await supabase
     .from("client_contracts")
@@ -25,7 +26,7 @@ export async function listarContratosDeCliente(): Promise<ContratoComCliente[]> 
     ...c,
     monthly_amount: Number(c.monthly_amount),
   }));
-}
+});
 
 /** Um contrato, para edição. */
 export async function obterContratoDeCliente(

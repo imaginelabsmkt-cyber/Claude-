@@ -1,12 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { umaVezPorRequisicao } from "@/lib/uma-vez";
 import type { Database } from "@/types";
 
 /**
  * Cliente Supabase para uso em Server Components, Route Handlers e
  * Server Actions. Lê/grava a sessão a partir dos cookies da requisição.
+ *
+ * `cache` do React: UM cliente por requisição, não um por consulta.
+ * Abrir o Dashboard criava trinta e um clientes, cada um lendo os
+ * cookies de novo, para falar com o mesmo banco. O cache do React
+ * dura o tempo de uma requisição e some junto com ela, então duas
+ * pessoas nunca compartilham sessão.
  */
-export function createClient() {
+export const createClient = umaVezPorRequisicao(function criar() {
   const cookieStore = cookies();
 
   return createServerClient<Database>(
@@ -36,4 +43,4 @@ export function createClient() {
       },
     },
   );
-}
+});

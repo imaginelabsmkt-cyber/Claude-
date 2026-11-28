@@ -23,10 +23,10 @@ import {
 import {
   LEAD_CHANNEL_DETAIL,
   LEAD_CHANNEL_OPTIONS,
-  LEAD_STAGES_ABERTAS,
   LEAD_TEMPERATURE_DESC,
   LEAD_TEMPERATURE_OPTIONS,
 } from "@/types";
+import { ETAPAS_ABERTAS } from "@/lib/comercial/etapas";
 import type { Lead } from "@/types";
 
 interface LeadFormProps {
@@ -285,7 +285,7 @@ export function LeadForm({ lead, aoConcluir }: LeadFormProps) {
                   atualizar("stage", e.target.value as LeadFormValues["stage"])
                 }
               >
-                {LEAD_STAGES_ABERTAS.map((s) => (
+                {ETAPAS_ABERTAS.map((s) => (
                   <option key={s} value={s}>
                     {s}
                   </option>

@@ -1,3 +1,4 @@
+import { umaVezPorRequisicao } from "@/lib/uma-vez";
 import { createClient } from "@/lib/supabase/server";
 import { somar } from "@/lib/financeiro/calculo";
 import { rotuloMesCurto } from "@/lib/financeiro/meses";
@@ -56,7 +57,7 @@ export interface Carteira {
  * Monta a carteira comercial a partir do que já existe: clientes,
  * recorrências e lançamentos. Sem tabela nova.
  */
-export async function obterCarteira(mes: string): Promise<Carteira> {
+export const obterCarteira = umaVezPorRequisicao(async function obterCarteira(mes: string): Promise<Carteira> {
   const supabase = createClient();
   const ano = mes.slice(0, 4);
 
@@ -157,7 +158,7 @@ export async function obterCarteira(mes: string): Promise<Carteira> {
     ),
     clientesSemVideos: ativos.filter((c) => c.videosPorMes == null).length,
   };
-}
+});
 
 
 // -------------------------------------------------------------
@@ -184,8 +185,18 @@ function normalizarLead(l: LeadWithRelations): LeadWithRelations {
 }
 
 /** Lista as oportunidades, opcionalmente só as de certas etapas. */
-export async function listarLeads(
+export function listarLeads(
   etapas?: LeadStage[],
+): Promise<LeadWithRelations[]> {
+  /* A chave é o CONTEÚDO das etapas, não o array.
+     `umaVezPorRequisicao` compara os argumentos por identidade, e
+     duas telas que peçam a mesma lista com dois arrays diferentes
+     fariam a mesma consulta duas vezes sem ninguém notar. */
+  return leadsPelasEtapas(etapas && etapas.length > 0 ? [...etapas].sort().join(",") : "");
+}
+
+const leadsPelasEtapas = umaVezPorRequisicao(async function leadsPelasEtapas(
+  chave: string,
 ): Promise<LeadWithRelations[]> {
   const supabase = createClient();
   let query = supabase
@@ -193,11 +204,11 @@ export async function listarLeads(
     .select(SELECT_LEAD)
     .order("estimated_monthly", { ascending: false });
 
-  if (etapas && etapas.length > 0) query = query.in("stage", etapas);
+  if (chave) query = query.in("stage", chave.split(",") as LeadStage[]);
 
   const { data } = await query;
   return ((data ?? []) as unknown as LeadWithRelations[]).map(normalizarLead);
-}
+});
 
 /** Obtém uma oportunidade com propostas e cliente resolvidos. */
 export async function obterLead(id: string): Promise<LeadWithRelations | null> {
@@ -212,7 +223,7 @@ export async function obterLead(id: string): Promise<LeadWithRelations | null> {
 }
 
 /** Últimos negócios ganhos e perdidos, para o histórico do funil. */
-export async function listarEncerrados(
+export const listarEncerrados = umaVezPorRequisicao(async function listarEncerrados(
   limite = 8,
 ): Promise<
   Pick<
@@ -239,7 +250,7 @@ export async function listarEncerrados(
     ...l,
     estimated_monthly: Number(l.estimated_monthly),
   }));
-}
+});
 
 /** Uma oportunidade que acabou, do jeito que a tela de encerradas lê. */
 export interface LeadEncerrada {
