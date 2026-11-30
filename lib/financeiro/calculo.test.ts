@@ -35,6 +35,7 @@ function lancamento(over: Partial<FinancialEntry> = {}): FinancialEntry {
     paid_date: null,
     payment_method: null,
     notes: null,
+    link_sent_at: null,
     recurrence_id: null,
     team_member_id: null,
     created_at: "2026-04-01T12:00:00Z",

@@ -27,6 +27,7 @@ ORDEM=(
   videos_por_cliente
   demandas_internas
   oportunidades_em_negociacao
+  link_de_pagamento
 )
 
 {
@@ -78,6 +79,8 @@ ORDEM=(
 --      cliente nem de lead, e as duas primeiras já cadastradas.
 --  16. oportunidades_em_negociacao, as quatro que estavam só na
 --      planilha. Nenhuma entra como fechada.
+--  17. link_de_pagamento, a coluna que guarda quando o link de
+--      pagamento foi enviado ao cliente.
 --
 -- COMO RODAR
 --

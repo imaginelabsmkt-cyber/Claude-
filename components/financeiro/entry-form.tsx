@@ -13,6 +13,7 @@ import {
   criarLancamentoAction,
 } from "@/lib/actions/financeiro";
 import { paraCampo } from "@/lib/financeiro/valores";
+import { dataLocal } from "@/lib/financeiro/cobranca";
 import {
   lancamentoFormSchema,
   lancamentoPadrao,
@@ -66,6 +67,10 @@ export function EntryForm({
           status: lancamento.status,
           due_date: lancamento.due_date ?? "",
           paid_date: lancamento.paid_date ?? "",
+          /* O banco guarda hora; o campo é de data. A conversão é no
+             fuso de Boa Vista, senão um link marcado de noite
+             aparece aqui com a data do dia seguinte. */
+          link_sent_at: dataLocal(lancamento.link_sent_at) ?? "",
           payment_method: lancamento.payment_method ?? "",
           notes: lancamento.notes ?? "",
         }
@@ -297,6 +302,20 @@ export function EntryForm({
             disabled={values.status !== "Pago"}
           />
         </div>
+
+        {/* Só receita: despesa não tem link para mandar, quem manda
+            a cobrança é o outro lado. */}
+        {values.kind === "Receita" ? (
+          <div>
+            <Label htmlFor="link_sent_at">Link enviado em</Label>
+            <Input
+              id="link_sent_at"
+              type="date"
+              value={values.link_sent_at ?? ""}
+              onChange={(e) => atualizar("link_sent_at", e.target.value)}
+            />
+          </div>
+        ) : null}
 
         <div>
           <Label htmlFor="payment_method">Forma de pagamento</Label>

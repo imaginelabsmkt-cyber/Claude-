@@ -1,7 +1,7 @@
 -- =============================================================
 -- FAVIE, SCHEMA COMPLETO (arquivo único)
 --
--- Junta as 32 migrations na ordem correta, para você colar UMA VEZ
+-- Junta as 33 migrations na ordem correta, para você colar UMA VEZ
 -- no SQL Editor do Supabase em vez de rodar uma a uma.
 --
 -- É seguro rodar mais de uma vez: todas as partes são idempotentes.
@@ -14,7 +14,7 @@
 
 
 -- =============================================================
--- [01/32] 20260714120000_initial_schema.sql
+-- [01/33] 20260714120000_initial_schema.sql
 -- =============================================================
 
 -- =============================================================
@@ -353,7 +353,7 @@ create policy "comments_all_authenticated"
 
 
 -- =============================================================
--- [02/32] 20260715120000_client_niche_monthly_goal.sql
+-- [02/33] 20260715120000_client_niche_monthly_goal.sql
 -- =============================================================
 
 -- =============================================================
@@ -370,7 +370,7 @@ alter table public.clients drop column if exists posting_frequency;
 
 
 -- =============================================================
--- [03/32] 20260715130000_content_script_caption.sql
+-- [03/33] 20260715130000_content_script_caption.sql
 -- =============================================================
 
 -- =============================================================
@@ -385,7 +385,7 @@ alter table public.contents add column if not exists caption text;
 
 
 -- =============================================================
--- [04/32] 20260715140000_content_reference_url.sql
+-- [04/33] 20260715140000_content_reference_url.sql
 -- =============================================================
 
 -- =============================================================
@@ -399,7 +399,7 @@ alter table public.contents add column if not exists reference_url text;
 
 
 -- =============================================================
--- [05/32] 20260716120000_hardening_rls.sql
+-- [05/33] 20260716120000_hardening_rls.sql
 -- =============================================================
 
 -- =============================================================
@@ -527,7 +527,7 @@ $$;
 
 
 -- =============================================================
--- [06/32] 20260717120000_content_recording_time.sql
+-- [06/33] 20260717120000_content_recording_time.sql
 -- =============================================================
 
 -- =============================================================
@@ -541,7 +541,7 @@ alter table public.contents add column if not exists recording_time text;
 
 
 -- =============================================================
--- [07/32] 20260718120000_google_integration.sql
+-- [07/33] 20260718120000_google_integration.sql
 -- =============================================================
 
 -- =============================================================
@@ -596,7 +596,7 @@ create policy "google_sync_own"
 
 
 -- =============================================================
--- [08/32] 20260719120000_plannings.sql
+-- [08/33] 20260719120000_plannings.sql
 -- =============================================================
 
 -- =============================================================
@@ -639,7 +639,7 @@ create trigger trg_plannings_updated_at
 
 
 -- =============================================================
--- [09/32] 20260720120000_planning_google_sync.sql
+-- [09/33] 20260720120000_planning_google_sync.sql
 -- =============================================================
 
 -- =============================================================
@@ -671,7 +671,7 @@ create policy "planning_google_sync_own"
 
 
 -- =============================================================
--- [10/32] 20260721120000_planning_situation.sql
+-- [10/33] 20260721120000_planning_situation.sql
 -- =============================================================
 
 -- Situação MANUAL do planejamento (marcada pela planejadora, não automática).
@@ -681,7 +681,7 @@ alter table public.plannings
 
 
 -- =============================================================
--- [11/32] 20260722120000_google_calendars.sql
+-- [11/33] 20260722120000_google_calendars.sql
 -- =============================================================
 
 -- Calendários próprios da agência dentro da conta Google de cada usuário.
@@ -694,7 +694,7 @@ alter table public.google_accounts
 
 
 -- =============================================================
--- [12/32] 20260723120000_content_cover_source.sql
+-- [12/33] 20260723120000_content_cover_source.sql
 -- =============================================================
 
 -- Vincula uma CAPA (arte) ao vídeo de origem, para gerar a demanda de capa
@@ -707,7 +707,7 @@ create index if not exists idx_contents_cover_source
 
 
 -- =============================================================
--- [13/32] 20260724120000_client_files.sql
+-- [13/33] 20260724120000_client_files.sql
 -- =============================================================
 
 -- =============================================================
@@ -788,7 +788,7 @@ create policy "client_files_objects_delete"
 
 
 -- =============================================================
--- [14/32] 20260725120000_client_onboarding_reports.sql
+-- [14/33] 20260725120000_client_onboarding_reports.sql
 -- =============================================================
 
 -- =============================================================
@@ -870,7 +870,7 @@ on conflict (id) do nothing;
 
 
 -- =============================================================
--- [15/32] 20260726120000_client_diagnostics.sql
+-- [15/33] 20260726120000_client_diagnostics.sql
 -- =============================================================
 
 -- =============================================================
@@ -910,7 +910,7 @@ create policy "client_diagnostics_all_authenticated"
 
 
 -- =============================================================
--- [16/32] 20260727120000_report_analysis.sql
+-- [16/33] 20260727120000_report_analysis.sql
 -- =============================================================
 
 -- =============================================================
@@ -925,7 +925,7 @@ alter table public.client_reports
 
 
 -- =============================================================
--- [17/32] 20260908120000_financeiro.sql
+-- [17/33] 20260908120000_financeiro.sql
 -- =============================================================
 
 -- =============================================================
@@ -1129,7 +1129,7 @@ on conflict (kind, name) do nothing;
 
 
 -- =============================================================
--- [18/32] 20260921120000_comercial.sql
+-- [18/33] 20260921120000_comercial.sql
 -- =============================================================
 
 -- =============================================================
@@ -1296,7 +1296,7 @@ create policy "commercial_proposals_all_authenticated"
 
 
 -- =============================================================
--- [19/32] 20260922120000_empresa.sql
+-- [19/33] 20260922120000_empresa.sql
 -- =============================================================
 
 -- =============================================================
@@ -1501,7 +1501,7 @@ where not exists (select 1 from public.company_obligations);
 
 
 -- =============================================================
--- [20/32] 20260923120000_pessoas.sql
+-- [20/33] 20260923120000_pessoas.sql
 -- =============================================================
 
 -- =============================================================
@@ -1626,7 +1626,7 @@ update public.financial_recurrences r
 
 
 -- =============================================================
--- [21/32] 20260924120000_seguranca.sql
+-- [21/33] 20260924120000_seguranca.sql
 -- =============================================================
 
 -- =============================================================
@@ -1874,7 +1874,7 @@ drop policy if exists "company_files_objects_delete" on storage.objects;
 
 
 -- =============================================================
--- [22/32] 20261011120000_pessoal.sql
+-- [22/33] 20261011120000_pessoal.sql
 -- =============================================================
 
 -- =============================================================
@@ -2068,7 +2068,7 @@ grant execute on function public.vincular_me_a_pessoa(uuid) to authenticated;
 
 
 -- =============================================================
--- [23/32] 20261109120000_prospeccao.sql
+-- [23/33] 20261109120000_prospeccao.sql
 -- =============================================================
 
 -- =============================================================
@@ -2223,7 +2223,7 @@ update public.commercial_leads
 
 
 -- =============================================================
--- [24/32] 20261109130000_contratos.sql
+-- [24/33] 20261109130000_contratos.sql
 -- =============================================================
 
 -- =============================================================
@@ -2343,7 +2343,7 @@ select r.client_id,
 
 
 -- =============================================================
--- [25/32] 20261126100000_colunas_novas.sql
+-- [25/33] 20261126100000_colunas_novas.sql
 -- =============================================================
 
 -- =============================================================
@@ -2376,7 +2376,7 @@ comment on column public.financial_settings.annual_revenue_goal is
 
 
 -- =============================================================
--- [26/32] 20261126101000_meta_de_faturamento.sql
+-- [26/33] 20261126101000_meta_de_faturamento.sql
 -- =============================================================
 
 -- =============================================================
@@ -2399,7 +2399,7 @@ comment on column public.financial_settings.annual_revenue_goal is
 
 
 -- =============================================================
--- [27/32] 20261126102000_funil_da_reuniao.sql
+-- [27/33] 20261126102000_funil_da_reuniao.sql
 -- =============================================================
 
 -- -------------------------------------------------------------
@@ -2499,7 +2499,7 @@ comment on column public.commercial_leads.meeting_at is
 
 
 -- =============================================================
--- [28/32] 20261126103000_comercial_historico_e_atividades.sql
+-- [28/33] 20261126103000_comercial_historico_e_atividades.sql
 -- =============================================================
 
 -- -------------------------------------------------------------
@@ -2650,7 +2650,7 @@ create policy "atividades_all_authenticated"
 
 
 -- =============================================================
--- [29/32] 20261126120000_demandas_internas.sql
+-- [29/33] 20261126120000_demandas_internas.sql
 -- =============================================================
 
 -- =============================================================
@@ -2783,7 +2783,7 @@ where not exists (
 
 
 -- =============================================================
--- [30/32] 20261126130000_comercial_do_prototipo.sql
+-- [30/33] 20261126130000_comercial_do_prototipo.sql
 -- =============================================================
 
 -- -------------------------------------------------------------
@@ -3036,7 +3036,7 @@ create policy "investimentos_all_authenticated"
 
 
 -- =============================================================
--- [31/32] 20261126140000_metas.sql
+-- [31/33] 20261126140000_metas.sql
 -- =============================================================
 
 -- =============================================================
@@ -3316,7 +3316,7 @@ delete from public.growth_months
 
 
 -- =============================================================
--- [32/32] 20261126150000_videos_por_cliente.sql
+-- [32/33] 20261126150000_videos_por_cliente.sql
 -- =============================================================
 
 -- =============================================================
@@ -3372,3 +3372,44 @@ end $$;
 -- Kiku Sushi e Natural Concept ficam em branco de propósito: o
 -- contrato do Kiku não separa vídeo de carrossel, e o da Natural
 -- Concept está sem quantidade nenhuma. A tela cobra os dois.
+
+
+-- =============================================================
+-- [33/33] 20261130120000_link_de_pagamento.sql
+-- =============================================================
+
+-- =============================================================
+-- Quando o link de pagamento foi enviado
+--
+-- A Fran acompanha a cobrança de cada cliente, e a linha do mês só
+-- sabia responder uma pergunta: pagou ou não pagou. Falta a de
+-- antes, que é a que dá trabalho todo mês: já mandei o link para
+-- essa pessoa?
+--
+-- Sem isso, o jeito de saber era abrir a conversa de cada cliente,
+-- um por um, e no meio do mês ninguém lembra em quem parou. Uma
+-- cobrança que não saiu não aparece em lugar nenhum: ela só vira
+-- problema no dia do vencimento.
+--
+-- É HORA, não é "sim ou não". A coluna guarda QUANDO o link saiu,
+-- porque a data responde também "faz quanto tempo que eu mandei e
+-- essa pessoa não pagou", e um booleano não responde. Nulo quer
+-- dizer que não foi enviado.
+--
+-- Vale só para receita. Despesa não tem link para mandar: quem
+-- manda a cobrança é o outro lado.
+--
+-- Idempotente.
+-- =============================================================
+
+alter table public.financial_entries
+  add column if not exists link_sent_at timestamptz;
+
+comment on column public.financial_entries.link_sent_at is
+  'Quando o link de pagamento foi enviado ao cliente. Null = não foi. Só faz sentido em Receita.';
+
+-- O índice é parcial de propósito: a pergunta é sempre "o que ainda
+-- não foi enviado", e quem já foi não precisa ser varrido.
+create index if not exists idx_financial_entries_sem_link
+  on public.financial_entries (reference_month)
+  where kind = 'Receita' and link_sent_at is null;

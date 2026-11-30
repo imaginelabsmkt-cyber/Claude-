@@ -43,6 +43,8 @@ export const lancamentoFormSchema = z.object({
   status: z.enum(["Pago", "Pendente"]),
   due_date: DATA,
   paid_date: DATA,
+  /** Só receita tem link para mandar; em despesa fica em branco. */
+  link_sent_at: DATA,
   payment_method: z.string().trim().max(40).or(z.literal("")).optional(),
   notes: z.string().trim().max(1000, "Use no máximo 1000 caracteres").or(z.literal("")).optional(),
 });
@@ -62,6 +64,7 @@ export function lancamentoPadrao(mes: string): LancamentoFormValues {
     status: "Pendente",
     due_date: "",
     paid_date: "",
+    link_sent_at: "",
     payment_method: "",
     notes: "",
   };

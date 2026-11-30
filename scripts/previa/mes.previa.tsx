@@ -40,6 +40,7 @@ function r(
   status: string,
   cliente: string,
   vence: string,
+  link?: string | null,
 ): LancamentoFolha {
   return {
     id: "r-" + description,
@@ -51,6 +52,10 @@ function r(
     // receitas de novembro vencem em novembro". Menos a Malukies, no
     // mês seguinte.
     due_date: vence || null,
+    /* Pago na prévia mostra a data do pagamento: é o caso novo da
+       tela, e sem ele a prévia não mostra o que mudou. */
+    paid_date: status === "Pago" ? vence || null : null,
+    link_sent_at: link ?? null,
     categoria: "Mensalidades / clientes recorrentes",
     cliente,
   };
@@ -72,6 +77,8 @@ function d(
     // A conta de novembro vence em dezembro: pró-labore dia 10, o
     // cartão das assinaturas e o DAS dia 20.
     due_date: `2026-12-${String(dia).padStart(2, "0")}`,
+    paid_date: status === "Pago" ? `2026-12-${String(dia).padStart(2, "0")}` : null,
+    link_sent_at: null,
     categoria,
     cliente: null,
   };
@@ -86,12 +93,12 @@ function d(
  * sem nome na coluna A (linhas 16, 17 e 18).
  */
 const MES: LancamentoFolha[] = [
-  r("Mensalidade Studio Bambu", 1300, "Pendente", "Studio Bambu", "2026-11-25"),
+  r("Mensalidade Studio Bambu", 1300, "Pendente", "Studio Bambu", "2026-11-25", "2026-11-03T13:20:00-04:00"),
   r("Mensalidade Dra. Hemilayne", 2000, "Pendente", "Dra. Hemilayne", "2026-11-10"),
-  r("Mensalidade Kiku Sushi", 2200, "Pendente", "Kiku Sushi", "2026-11-10"),
+  r("Mensalidade Kiku Sushi", 2200, "Pendente", "Kiku Sushi", "2026-11-10", "2026-11-02T09:05:00-04:00"),
   r("Mensalidade Laura Chioquetta", 1550, "Pago", "Laura Chioquetta", "2026-11-25"),
   r("Mensalidade Izabela Schipitoski (1ª parcela)", 900, "Pago", "Izabela Schipitoski", "2026-11-10"),
-  r("Mensalidade Izabela Schipitoski (2ª parcela)", 900, "Pendente", "Izabela Schipitoski", "2026-11-25"),
+  r("Mensalidade Izabela Schipitoski (2ª parcela)", 900, "Pendente", "Izabela Schipitoski", "2026-11-25", "2026-11-02T09:07:00-04:00"),
   r("Mensalidade Malukies Cookies & Co", 2600, "Pendente", "Malukies Cookies & Co", "2026-12-10"),
   r("Mensalidade Natural Concept", 1700, "Pago", "Natural Concept", "2026-11-25"),
   r("Mensalidade Salte", 1300, "Pendente", "Salte", ""),

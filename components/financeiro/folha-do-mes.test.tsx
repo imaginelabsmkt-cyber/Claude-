@@ -32,7 +32,11 @@ import type { LancamentoFolha } from "@/lib/financeiro/folha";
 const MENSALIDADES = "Mensalidades / clientes recorrentes";
 const FERRAMENTAS = "Assinaturas e ferramentas digitais";
 
-function receita(nome: string, valor: number): LancamentoFolha {
+function receita(
+  nome: string,
+  valor: number,
+  extra: Partial<LancamentoFolha> = {},
+): LancamentoFolha {
   return {
     id: "r-" + nome,
     description: `Mensalidade ${nome}`,
@@ -40,8 +44,11 @@ function receita(nome: string, valor: number): LancamentoFolha {
     amount: valor,
     status: "Pendente",
     due_date: "2026-12-10",
+    paid_date: null,
+    link_sent_at: null,
     categoria: MENSALIDADES,
     cliente: nome,
+    ...extra,
   };
 }
 
@@ -53,6 +60,8 @@ function despesa(nome: string, valor: number, categoria: string): LancamentoFolh
     amount: valor,
     status: "Pendente",
     due_date: "2026-12-20",
+    paid_date: null,
+    link_sent_at: null,
     categoria,
     cliente: null,
   };
@@ -163,5 +172,89 @@ describe("folha do mês: o que está escrito", () => {
   it("põe Editar em toda linha", () => {
     const html = desenhar([receita("Kiku Sushi", 2200)]);
     expect(html).toContain("Editar");
+  });
+
+  it("escreve a data mesmo depois de pago, e é a do PAGAMENTO", () => {
+    /* Antes a linha paga não mostrava data nenhuma: pago no dia e
+       pago com duas semanas de atraso ficavam iguais na tela. */
+    const html = desenhar([
+      receita("Kiku Sushi", 2200, {
+        status: "Pago",
+        due_date: "2026-12-10",
+        paid_date: "2026-12-19",
+      }),
+    ]);
+    expect(html).toContain("pago 19/dez");
+  });
+
+  it("enquanto não pagou, escreve o vencimento", () => {
+    const html = desenhar([receita("Kiku Sushi", 2200)]);
+    expect(html).toContain("vence 10/dez");
+  });
+});
+
+describe("folha do mês: o check de link enviado", () => {
+  it("as receitas ganham a legenda Link e Pago", () => {
+    /* As duas caixinhas ficam coladas e fazem perguntas diferentes:
+       uma diz que a cobrança saiu, a outra que o dinheiro entrou. */
+    const html = desenhar([receita("Kiku Sushi", 2200)]);
+    expect(html).toContain("Link");
+    expect(html).toContain("Pago");
+  });
+
+  it("as despesas não ganham: não existe link para mandar", () => {
+    const html = desenhar([despesa("Canva", 35, FERRAMENTAS)]);
+    expect(html).not.toContain("Link");
+  });
+
+  it("o leitor de tela diz de quem é o link", () => {
+    /* Aqui o texto de leitor de tela é lido de propósito: sem ele,
+       são duas caixinhas iguais e sem nome. */
+    const html = renderToStaticMarkup(
+      <FolhaDoMes
+        mes="2026-11"
+        hoje="2026-11-10"
+        lancamentos={[receita("Kiku Sushi", 2200)]}
+      />,
+    );
+    expect(html).toContain("Marcar link de Kiku Sushi como enviado");
+  });
+
+  it("marcado, o texto passa a oferecer o desmarcar", () => {
+    const html = renderToStaticMarkup(
+      <FolhaDoMes
+        mes="2026-11"
+        hoje="2026-11-10"
+        lancamentos={[
+          receita("Kiku Sushi", 2200, {
+            link_sent_at: "2026-12-01T12:00:00-04:00",
+          }),
+        ]}
+      />,
+    );
+    expect(html).toContain("Desmarcar o link de Kiku Sushi");
+  });
+
+  it("a receita tem duas caixinhas e a despesa uma", () => {
+    const contar = (html: string) =>
+      (html.match(/type="checkbox"/g) ?? []).length;
+
+    const comReceita = renderToStaticMarkup(
+      <FolhaDoMes
+        mes="2026-11"
+        hoje="2026-11-10"
+        lancamentos={[receita("Kiku Sushi", 2200)]}
+      />,
+    );
+    const comDespesa = renderToStaticMarkup(
+      <FolhaDoMes
+        mes="2026-11"
+        hoje="2026-11-10"
+        lancamentos={[despesa("Canva", 35, FERRAMENTAS)]}
+      />,
+    );
+
+    expect(contar(comReceita)).toBe(2);
+    expect(contar(comDespesa)).toBe(1);
   });
 });

@@ -443,6 +443,11 @@ export type FinancialEntry = {
   paid_date: DateString | null;
   payment_method: string | null;
   notes: string | null;
+  /**
+   * Quando o link de pagamento foi enviado ao cliente.
+   * Null = não foi. Só faz sentido em Receita.
+   */
+  link_sent_at: ISODateString | null;
   /** Preenchido quando o lançamento nasceu de uma recorrência. */
   recurrence_id: UUID | null;
   /** A quem este pagamento se refere (pró-labore, freela). */
@@ -506,6 +511,7 @@ export type FinancialEntryInsert = Omit<
   | "paid_date"
   | "payment_method"
   | "notes"
+  | "link_sent_at"
   | "recurrence_id"
   | "team_member_id"
 > & {
@@ -515,6 +521,7 @@ export type FinancialEntryInsert = Omit<
   status?: FinancialStatus;
   due_date?: DateString | null;
   paid_date?: DateString | null;
+  link_sent_at?: ISODateString | null;
   payment_method?: string | null;
   notes?: string | null;
   recurrence_id?: UUID | null;

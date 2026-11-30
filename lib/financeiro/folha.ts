@@ -9,6 +9,13 @@ export interface LancamentoFolha {
   /** "Pago" ou "Pendente". */
   status: string;
   due_date: string | null;
+  /** Quando o dinheiro caiu. Null enquanto não pagou. */
+  paid_date: string | null;
+  /**
+   * Quando o link de pagamento foi enviado ao cliente.
+   * Null = não foi. Só faz sentido em Receita.
+   */
+  link_sent_at: string | null;
   categoria: string | null;
   cliente: string | null;
 }

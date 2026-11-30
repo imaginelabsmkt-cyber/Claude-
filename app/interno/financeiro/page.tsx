@@ -54,6 +54,8 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
     amount: Number(l.amount),
     status: l.status,
     due_date: l.due_date,
+    paid_date: l.paid_date,
+    link_sent_at: l.link_sent_at,
     categoria: l.category?.name ?? null,
     cliente: l.client?.name ?? null,
   }));

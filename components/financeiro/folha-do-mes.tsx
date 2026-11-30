@@ -6,44 +6,13 @@ import {
   type LancamentoFolha,
 } from "@/lib/financeiro/folha";
 import { BaixaRapida } from "@/components/financeiro/baixa-rapida";
+import { LinkEnviado } from "@/components/financeiro/link-enviado";
 import { ValorEditavel } from "@/components/financeiro/valor-editavel";
 import { Situacao } from "@/components/financeiro/situacao";
-import {
-  situacaoDoLancamento,
-  textoDoPrazo,
-} from "@/lib/financeiro/vencimento";
+import { dataDaCobranca, linkFoiEnviado } from "@/lib/financeiro/cobranca";
 import { clienteSeFizerFalta, semRepetirOGrupo } from "@/lib/financeiro/nomes";
-import { formatarData, formatarMoeda } from "@/lib/utils";
+import { formatarMoeda } from "@/lib/utils";
 import type { FinancialKind } from "@/types";
-
-/**
- * O prazo, em três caracteres e meio: "20/dez".
- *
- * A conta de um mês vence no mês seguinte, então a data quase nunca
- * é do mês que a tela nomeou e "vence 20/12/2026" por extenso fazia
- * cada linha ocupar duas. O dia e o mês bastam para agir.
- */
-const MES_CURTO = [
-  "jan",
-  "fev",
-  "mar",
-  "abr",
-  "mai",
-  "jun",
-  "jul",
-  "ago",
-  "set",
-  "out",
-  "nov",
-  "dez",
-];
-
-function prazoCurto(due: string | null): string {
-  if (!due) return "sem data";
-  const dia = Number(due.slice(8, 10));
-  const mes = MES_CURTO[Number(due.slice(5, 7)) - 1];
-  return mes ? `${dia}/${mes}` : formatarData(due);
-}
 
 interface ColunaProps {
   titulo: string;
@@ -52,10 +21,15 @@ interface ColunaProps {
   hoje: string;
   grupos: GrupoFolha[];
   vazio: string;
+  /**
+   * Este lado tem link de pagamento para mandar (só as receitas).
+   * Despesa não tem: quem manda a cobrança é o outro lado.
+   */
+  cobranca?: boolean;
 }
 
 /** Um lado da folha: tudo que entrou, ou tudo que saiu. */
-function Coluna({ titulo, mes, hoje, grupos, vazio }: ColunaProps) {
+function Coluna({ titulo, mes, hoje, grupos, vazio, cobranca }: ColunaProps) {
   const total = totalDaFolha(grupos);
 
   return (
@@ -63,6 +37,25 @@ function Coluna({ titulo, mes, hoje, grupos, vazio }: ColunaProps) {
       <header className="border-b border-gray-200 px-4 py-2.5">
         <h3 className="text-base font-bold text-gray-900">{titulo}</h3>
       </header>
+
+      {/* As duas caixinhas ficam coladas e fazem a mesma pergunta de
+          dois jeitos: uma diz que a cobrança saiu, a outra que o
+          dinheiro entrou. Sem a palavra em cima de cada coluna,
+          marcar uma pela outra é questão de tempo.
+
+          A legenda fica EM CIMA DAS CAIXINHAS, com a mesma largura
+          delas, e não no canto do cabeçalho: palavra longe da coluna
+          que ela nomeia não nomeia nada. */}
+      {cobranca && grupos.length > 0 ? (
+        <div className="flex gap-x-3 px-4 pb-1 pt-2">
+          <span className="w-9 text-center text-[10px] font-bold uppercase tracking-wider text-gray-500">
+            Link
+          </span>
+          <span className="w-9 text-center text-[10px] font-bold uppercase tracking-wider text-gray-500">
+            Pago
+          </span>
+        </div>
+      ) : null}
 
       {grupos.length === 0 ? (
         <p className="px-4 py-8 text-center text-sm text-gray-500">{vazio}</p>
@@ -102,11 +95,25 @@ function Coluna({ titulo, mes, hoje, grupos, vazio }: ColunaProps) {
                       key={x.id}
                       className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2"
                     >
-                      <BaixaRapida
-                        id={x.id}
-                        pago={x.pago}
-                        descricao={x.description}
-                      />
+                      {/* Largura fixa nos dois: é ela que põe cada
+                          caixinha debaixo da sua palavra. */}
+                      {cobranca ? (
+                        <span className="flex w-9 shrink-0 justify-center">
+                          <LinkEnviado
+                            id={x.id}
+                            enviado={linkFoiEnviado(x)}
+                            descricao={nome}
+                          />
+                        </span>
+                      ) : null}
+
+                      <span className="flex w-9 shrink-0 justify-center">
+                        <BaixaRapida
+                          id={x.id}
+                          pago={x.pago}
+                          descricao={x.description}
+                        />
+                      </span>
 
                       <span className="min-w-0 flex-1 basis-40 text-sm text-gray-900">
                         {nome}
@@ -130,24 +137,33 @@ function Coluna({ titulo, mes, hoje, grupos, vazio }: ColunaProps) {
                           descricao={x.description}
                         />
                       </span>
-                      {/* Etiqueta é alarme, e alarme que toca em toda
-                        linha ninguém escuta: antes havia uma em cada
-                        uma das vinte, dezessete delas dizendo a mesma
-                        coisa. Fica só no que venceu. Pago se vê na
-                        caixinha marcada, e o prazo do resto é uma
-                        data miúda. */}
-                      <span className="min-w-[3.25rem] shrink-0 text-right">
-                        {!x.pago &&
-                        situacaoDoLancamento(x, hoje) === "Vencido" ? (
-                          <Situacao
-                            estado="Vencido"
-                            texto={textoDoPrazo(x, hoje)}
-                          />
-                        ) : x.pago ? null : (
-                          <span className="text-xs tabular-nums text-gray-500">
-                            {prazoCurto(x.due_date)}
-                          </span>
-                        )}
+                      {/* A DATA APARECE SEMPRE. Antes a linha paga
+                        não mostrava data nenhuma, e aí pago no dia e
+                        pago com duas semanas de atraso ficavam
+                        iguais. Agora é "vence 20/dez" enquanto não
+                        pagou e "pago 19/dez" depois.
+
+                        Etiqueta vermelha é alarme, e alarme que toca
+                        em toda linha ninguém escuta: ela fica só no
+                        que venceu. */}
+                      <span className="min-w-[4.5rem] shrink-0 text-right">
+                        {(() => {
+                          const d = dataDaCobranca(x, hoje);
+                          return d.estado === "vencido" ? (
+                            <Situacao estado="Vencido" texto={d.texto} />
+                          ) : (
+                            <span
+                              className={
+                                "text-xs tabular-nums " +
+                                (d.estado === "pago"
+                                  ? "text-green-700"
+                                  : "text-gray-500")
+                              }
+                            >
+                              {d.texto}
+                            </span>
+                          );
+                        })()}
                       </span>
 
                       {/* "Não tem onde eu clicar e ajustar." Tinha: o
@@ -218,6 +234,7 @@ export function FolhaDoMes({ lancamentos, mes, hoje }: FolhaDoMesProps) {
         hoje={hoje}
         grupos={lado("Receita")}
         vazio="Nenhuma receita lançada neste mês."
+        cobranca
       />
       <Coluna
         titulo="Despesas"

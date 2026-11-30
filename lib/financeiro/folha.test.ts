@@ -18,6 +18,8 @@ function l(
     amount,
     status: "Pago",
     due_date: "2026-11-10",
+    paid_date: null,
+    link_sent_at: null,
     categoria: "Assinaturas e ferramentas digitais",
     cliente: null,
     ...extra,

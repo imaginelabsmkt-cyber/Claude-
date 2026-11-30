@@ -45,6 +45,8 @@
 --      cliente nem de lead, e as duas primeiras já cadastradas.
 --  16. oportunidades_em_negociacao, as quatro que estavam só na
 --      planilha. Nenhuma entra como fechada.
+--  17. link_de_pagamento, a coluna que guarda quando o link de
+--      pagamento foi enviado ao cliente.
 --
 -- COMO RODAR
 --
@@ -2593,3 +2595,18 @@ where not exists (
   select 1 from public.commercial_leads l
    where lower(btrim(l.name)) = lower(btrim(t.name))
 );
+
+-- =============================================================
+-- link_de_pagamento
+-- =============================================================
+alter table public.financial_entries
+  add column if not exists link_sent_at timestamptz;
+
+comment on column public.financial_entries.link_sent_at is
+  'Quando o link de pagamento foi enviado ao cliente. Null = não foi. Só faz sentido em Receita.';
+
+-- O índice é parcial de propósito: a pergunta é sempre "o que ainda
+-- não foi enviado", e quem já foi não precisa ser varrido.
+create index if not exists idx_financial_entries_sem_link
+  on public.financial_entries (reference_month)
+  where kind = 'Receita' and link_sent_at is null;

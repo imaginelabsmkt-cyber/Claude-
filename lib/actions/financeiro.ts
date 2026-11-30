@@ -19,6 +19,7 @@ import {
   conferirPlano,
   type ItemConferido,
 } from "@/lib/financeiro/contas-fixas";
+import { carimboDaData } from "@/lib/financeiro/cobranca";
 
 /** Um item do plano já conferido, com o nome da categoria para a tela. */
 export interface ItemConferidoNaTela extends ItemConferido {
@@ -82,6 +83,11 @@ function normalizarLancamento(values: LancamentoFormValues): FinancialEntryInser
     status: values.status,
     due_date: vencimento,
     paid_date: values.status === "Pago" ? (pagamento ?? vencimento) : null,
+    /* Despesa nunca tem link: se alguém trocar o tipo de um
+       lançamento que já tinha um, o carimbo sai junto, em vez de
+       ficar pendurado num lugar onde a tela nem mostra. */
+    link_sent_at:
+      values.kind === "Receita" ? carimboDaData(values.link_sent_at ?? null) : null,
     payment_method: limpar(values.payment_method),
     notes: limpar(values.notes),
   };
@@ -171,6 +177,59 @@ export async function definirStatusLancamentoAction(
     .eq("id", id);
 
   if (error) return { ok: false, error: "Não foi possível atualizar o status." };
+
+  revalidarFinanceiro();
+  return { ok: true, id };
+}
+
+/**
+ * Marca e desmarca "link de pagamento enviado".
+ *
+ * Existe separada da `atualizarLancamentoAction` pelo mesmo motivo
+ * da baixa rápida: a Fran desce a lista do mês marcando, e abrir o
+ * formulário inteiro para mexer num campo seriam quatro cliques por
+ * cliente, oito clientes por mês.
+ *
+ * Grava a HORA, não um "sim". A data responde também "faz quanto
+ * tempo que eu mandei e essa pessoa não pagou", e um booleano não
+ * responde. Desmarcar volta para nulo: foi engano, não existe.
+ *
+ * Marcar de novo o que já está marcado NÃO reescreve a hora, do
+ * mesmo jeito que dar baixa não reescreve a data do pagamento: a
+ * hora que vale é a da primeira vez, que é quando o link saiu.
+ */
+export async function definirLinkEnviadoAction(
+  id: string,
+  enviado: boolean,
+): Promise<ActionResult> {
+  const supabase = createClient();
+
+  const { data: atual } = await supabase
+    .from("financial_entries")
+    .select("kind, link_sent_at")
+    .eq("id", id)
+    .maybeSingle();
+
+  /* Despesa não tem link para mandar: quem manda a cobrança é o
+     outro lado. A tela não oferece a caixinha, e aqui a regra fica
+     escrita, para o dia em que alguém chamar esta ação de outro
+     lugar. */
+  if (atual && atual.kind !== "Receita") {
+    return { ok: false, error: "Só receita tem link de pagamento." };
+  }
+
+  const { error } = await supabase
+    .from("financial_entries")
+    .update({
+      link_sent_at: enviado
+        ? (atual?.link_sent_at ?? new Date().toISOString())
+        : null,
+    })
+    .eq("id", id);
+
+  if (error) {
+    return { ok: false, error: "Não foi possível atualizar o link." };
+  }
 
   revalidarFinanceiro();
   return { ok: true, id };
@@ -459,6 +518,11 @@ export async function gerarLancamentosDoMesAction(
     status: "Pendente" as const,
     due_date: dataVencimento(mes, r.due_day, r.vencimento_meses ?? 1),
     paid_date: null,
+    /* Nasce sem link enviado, inclusive a mensalidade do cliente: o
+       mês acabou de ser preparado, ninguém mandou nada ainda. É o
+       que faz a coluna da esquerda ser a lista do que falta
+       cobrar. */
+    link_sent_at: null,
     payment_method: null,
     notes: r.notes,
     recurrence_id: r.id,
