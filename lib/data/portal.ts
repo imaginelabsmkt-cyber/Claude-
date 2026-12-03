@@ -9,6 +9,7 @@ import {
   estaGravado,
   mesEfetivo,
   dataEfetiva,
+  ehEnsaioFoto,
 } from "@/lib/rules/contents";
 import { organizarRoteiro } from "@/lib/portal/roteiro";
 import { formatarData } from "@/lib/utils";
@@ -152,6 +153,7 @@ export async function carregarPortal(
 
   const postsSemana = visiveis
     .filter((c) => {
+      if (ehEnsaioFoto(c.format)) return false; // ensaio é produção, não post
       const d = dataEfetiva(c);
       return d && d >= iniISO && d <= fimISO;
     })
@@ -168,6 +170,7 @@ export async function carregarPortal(
   const mesExibido = `${midMes.getFullYear()}-${String(midMes.getMonth() + 1).padStart(2, "0")}`;
   const postsMes = visiveis
     .filter((c) => {
+      if (ehEnsaioFoto(c.format)) return false; // ensaio é produção, não post
       const d = dataEfetiva(c);
       return !!d && d.slice(0, 7) === mesExibido;
     })
@@ -249,7 +252,9 @@ export async function carregarPortal(
   // Resumo do mês (mês da semana exibida): planejado x já publicado.
   const mid = addDias(ini, 3); // quinta-feira define o mês da semana
   const mesRef = `${mid.getFullYear()}-${String(mid.getMonth() + 1).padStart(2, "0")}`;
-  const doMes = visiveis.filter((c) => mesEfetivo(c) === mesRef);
+  const doMes = visiveis.filter(
+    (c) => mesEfetivo(c) === mesRef && !ehEnsaioFoto(c.format),
+  );
   const publicadosMes = doMes.filter((c) => c.status === "Publicado");
 
   // Pausados/cancelados do mês (transparência para o cliente).

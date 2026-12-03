@@ -16,6 +16,7 @@ import {
   difEmDias,
   estaGravado,
   dataEfetiva,
+  ehEnsaioFoto,
 } from "@/lib/rules/contents";
 import { cn } from "@/lib/utils";
 import type { Content } from "@/types";
@@ -37,10 +38,13 @@ export default async function PostagensPage({ searchParams }: PageProps) {
   const hoje = new Date();
   const hojeStr = hojeISO(hoje);
 
-  const [contents, clientes] = await Promise.all([
+  const [contentsBruto, clientes] = await Promise.all([
     listContents({}, { excluirCapas: true }), // capa não é postagem
     listAllClients(),
   ]);
+  // Ensaio de fotos é PRODUÇÃO, não postagem: fica fora de Postagens (aparece
+  // em Gravações/Produção). Antes vazava pra "Postagens sem data".
+  const contents = contentsBruto.filter((c) => !ehEnsaioFoto(c.format));
 
   // Data no calendário = efetiva: publicado mostra a data REAL; o resto, a
   // prevista. Cancelado não aparece.

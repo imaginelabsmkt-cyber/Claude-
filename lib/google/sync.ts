@@ -13,7 +13,7 @@ import { renovarAccessToken, GoogleRevogadoError } from "@/lib/google/oauth";
 import { marcarGoogleRevogado } from "@/lib/google/conta";
 import { rotuloResponsavel, ehArte } from "@/lib/google/responsavel";
 import { calendarioId } from "@/lib/google/calendars";
-import { prazoEntregaEfetivo } from "@/lib/rules/contents";
+import { prazoEntregaEfetivo, ehEnsaioFoto } from "@/lib/rules/contents";
 import type { ContentStatus, Database } from "@/types";
 
 const TZ = "America/Boa_Vista";
@@ -709,7 +709,7 @@ export async function sincronizarPostagem(contentId: string): Promise<void> {
 
     const { data: c } = await sb
       .from("contents")
-      .select("title, planned_date, status, client_id, cover_source_id")
+      .select("title, format, planned_date, status, client_id, cover_source_id")
       .eq("id", contentId)
       .maybeSingle();
     if (!c) return;
@@ -735,9 +735,14 @@ export async function sincronizarPostagem(contentId: string): Promise<void> {
       }
     }
 
-    // Sem data prevista, cancelado, OU é capa (capa não é postagem) => remove o
-    // evento de postagem, se houver.
-    if (!c.planned_date || c.status === "Cancelado" || c.cover_source_id) {
+    // Sem data prevista, cancelado, capa, OU ensaio de fotos (produção, não
+    // postagem) => remove o evento de postagem, se houver.
+    if (
+      !c.planned_date ||
+      c.status === "Cancelado" ||
+      c.cover_source_id ||
+      ehEnsaioFoto(c.format)
+    ) {
       if (existente) {
         await fetch(
           `https://www.googleapis.com/calendar/v3/calendars/${calId}/events/${existente}`,

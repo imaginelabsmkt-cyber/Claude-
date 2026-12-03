@@ -49,6 +49,15 @@ export function ehArte(format: string | null | undefined): boolean {
 }
 
 /**
+ * É um ENSAIO DE FOTOS (produção de fotos)? É produção, não postagem: vira
+ * gravação/evento na agenda de produção, mas NUNCA aparece em Postagens nem no
+ * painel do cliente como post. As fotos editadas viram posts à parte.
+ */
+export function ehEnsaioFoto(format: string | null | undefined): boolean {
+  return /foto|ensaio/i.test(format ?? "");
+}
+
+/**
  * É a demanda de CAPA de um vídeo (arte gerada automaticamente ao editar o
  * vídeo)? A capa NÃO tem roteiro nem gravação: é só a arte da capa (Vitória),
  * com o título que vai nela. Identificada por ter cover_source_id.
