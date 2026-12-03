@@ -5,6 +5,7 @@ import { AreaHeader } from "@/components/interno/area-header";
 import { Badge } from "@/components/ui/badge";
 import { AtividadesPanel } from "@/components/comercial/atividades-panel";
 import { BarraDeEtapas } from "@/components/comercial/barra-de-etapas";
+import { ExcluirLead } from "@/components/comercial/excluir-lead";
 import { FecharNegocio } from "@/components/comercial/fechar-negocio";
 import { LinhaDoTempo } from "@/components/comercial/linha-do-tempo";
 import { LeadForm } from "@/components/comercial/lead-form";
@@ -150,6 +151,18 @@ export default async function OportunidadePage({ params }: PageProps) {
           </div>
         </section>
       </div>
+
+      {/* No fim da página e separado do resto: botão que apaga de vez
+          não pode morar perto do que se clica todo dia. As contas vão
+          daqui porque a página já leu as duas listas; a confirmação
+          precisa delas para dizer o que vai junto na cascata. */}
+      <ExcluirLead
+        id={lead.id}
+        nome={lead.name}
+        atividades={atividades.length}
+        propostas={lead.proposals.length}
+        virouCliente={Boolean(lead.client_id)}
+      />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mesAtual } from "@/lib/financeiro/meses";
 
 /**
  * Nenhuma tela pode pedir a MESMA consulta duas vezes.
@@ -82,7 +83,16 @@ function repetidas(lista: string[]): [string, number][] {
   return [...porConsulta.entries()].filter(([, n]) => n > 1);
 }
 
-const MES = "2026-11";
+/* O mês que as telas usam, e não um escrito à mão.
+ *
+ * Era "2026-11", igual ao mês em que o teste nasceu, e passou a
+ * falhar sozinho em dezembro: `obterProjecao` lê a carteira de
+ * `mesAtual()`, então com um mês diferente aqui as duas leituras
+ * tinham chaves diferentes e a consulta de clientes, que não depende
+ * de mês, saía duas vezes. O defeito era do teste; as telas sempre
+ * passaram `mesAtual()`, que é justamente o que ele precisa imitar
+ * para valer alguma coisa. */
+const MES = mesAtual();
 
 /* Sem isto, o módulo (e com ele o cache) sobrevive de um teste para o
    outro, e a segunda tela em diante não dispararia consulta nenhuma:
