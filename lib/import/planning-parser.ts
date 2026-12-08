@@ -37,6 +37,8 @@ export interface ItemPlanejamento {
   roteiro: string | null;
   /** Legenda do post. */
   legenda: string | null;
+  /** Ids (rId) das imagens do .docx que aparecem neste conteúdo. */
+  imagens?: string[];
 }
 
 const FORMATOS_SEM_GRAVACAO = new Set(["Carrossel", "Post estático"]);
@@ -137,6 +139,15 @@ export function parsePlanejamento(
   for (const linha of linhas) {
     const semSep = linha.replace(/#+/g, "").trim();
     if (!semSep) continue;
+
+    // Token de imagem do .docx (⟦img:rId⟧): associa a foto ao conteúdo atual e
+    // não entra no roteiro.
+    const mImg = semSep.match(/^⟦img:(.+?)⟧$/);
+    if (mImg) {
+      if (atual) (atual.imagens ??= []).push(mImg[1]);
+      continue;
+    }
+
     // ignora linhas separadoras (só símbolos, ex.: "____", "----")
     if (/^[\W_]+$/.test(semSep)) continue;
 
@@ -168,6 +179,7 @@ export function parsePlanejamento(
         observacoes: null,
         roteiro: null,
         legenda: null,
+        imagens: [],
       };
       continue;
     }

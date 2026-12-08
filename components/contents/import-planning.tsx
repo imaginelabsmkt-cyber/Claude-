@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,9 @@ import { Alert } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { FORMAT_OPTIONS, WEEK_OPTIONS } from "@/types";
 import { importarConteudosAction } from "@/lib/actions/import";
-import { extrairTextoDocx } from "@/lib/import/docx";
+import { registrarImagemConteudoAction } from "@/lib/actions/content-images";
+import { createClient } from "@/lib/supabase/client";
+import { extrairDocxComImagens, type MidiaDocx } from "@/lib/import/docx";
 import {
   parsePlanejamento,
   type ItemPlanejamento,
@@ -29,6 +31,9 @@ export function ImportPlanning({ clientes }: ImportPlanningProps) {
   const [itens, setItens] = useState<ItemPlanejamento[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [processando, iniciar] = useTransition();
+  // Imagens do .docx (rId -> bytes), guardadas entre analisar e criar.
+  const midiasRef = useRef<Map<string, MidiaDocx>>(new Map());
+  const supabase = createClient();
 
   function analisar() {
     setErro(null);
@@ -48,7 +53,8 @@ export function ImportPlanning({ clientes }: ImportPlanningProps) {
     iniciar(async () => {
       try {
         const bytes = new Uint8Array(await arquivo.arrayBuffer());
-        const texto = extrairTextoDocx(bytes);
+        const { texto, midias } = extrairDocxComImagens(bytes);
+        midiasRef.current = midias;
         const ano = Number(mes.slice(0, 4));
         const lidos = parsePlanejamento(texto, ano);
         if (lidos.length === 0) {
@@ -64,6 +70,36 @@ export function ImportPlanning({ clientes }: ImportPlanningProps) {
         );
       }
     });
+  }
+
+  /** Sobe as imagens extraídas do .docx pra cada conteúdo criado/atualizado. */
+  async function subirImagensDosItens(ids: (string | null)[]) {
+    if (!itens) return;
+    const midias = midiasRef.current;
+    if (midias.size === 0) return;
+    for (let i = 0; i < itens.length; i += 1) {
+      const contentId = ids[i];
+      const refs = itens[i].imagens ?? [];
+      if (!contentId || refs.length === 0) continue;
+      for (const rId of refs) {
+        const m = midias.get(rId);
+        if (!m) continue;
+        const bytes = new Uint8Array(m.bytes); // cópia, pra Blob não prender o buffer
+        const blob = new Blob([bytes], { type: m.mime });
+        const path = `${clientId}/conteudos/${contentId}/${crypto.randomUUID()}.${m.ext}`;
+        const { error } = await supabase.storage
+          .from("client-files")
+          .upload(path, blob, { contentType: m.mime, upsert: false });
+        if (error) continue;
+        await registrarImagemConteudoAction({
+          contentId,
+          path,
+          fileName: `referencia.${m.ext}`,
+          sizeBytes: bytes.length,
+          mimeType: m.mime,
+        });
+      }
+    }
   }
 
   function alterarItem(i: number, campo: keyof ItemPlanejamento, valor: unknown) {
@@ -92,6 +128,9 @@ export function ImportPlanning({ clientes }: ImportPlanningProps) {
           setErro(r.error ?? "Falha ao criar os conteúdos.");
           return;
         }
+        // Sobe as fotos do .docx pra cada conteúdo (melhor esforço: se uma
+        // falhar, segue com as outras). A associação veio do parser (item.imagens).
+        await subirImagensDosItens(r.ids ?? []);
         router.push(`/clientes/${clientId}`);
         router.refresh();
       } catch {
@@ -232,6 +271,9 @@ export function ImportPlanning({ clientes }: ImportPlanningProps) {
                 <span className="text-xs text-gray-500">
                   {it.precisaGravacao ? "Precisa de gravação" : "Sem gravação"}
                   {it.local ? ` · ${it.local}` : ""}
+                  {it.imagens && it.imagens.length > 0
+                    ? ` · 📷 ${it.imagens.length} foto${it.imagens.length > 1 ? "s" : ""}`
+                    : ""}
                 </span>
                 <button
                   type="button"

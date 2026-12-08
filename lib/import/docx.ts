@@ -72,6 +72,101 @@ function tabelaParaTexto(tblXml: string): string {
  * no texto. TABELAS (roteiro) são preservadas: cada linha da tabela vira uma
  * linha com as colunas separadas por COL_DELIM.
  */
+/** Imagem embutida no .docx, com os bytes prontos pra subir. */
+export interface MidiaDocx {
+  bytes: Uint8Array;
+  mime: string;
+  ext: string;
+}
+export interface DocxComImagens {
+  /** Texto com tokens ⟦img:rId⟧ onde cada imagem aparece (pro parser casar). */
+  texto: string;
+  /** rId -> bytes da imagem. */
+  midias: Map<string, MidiaDocx>;
+}
+
+const MIME_POR_EXT: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  bmp: "image/bmp",
+};
+
+/**
+ * Como extrairTextoDocx, mas TAMBÉM traz as imagens do documento e marca, no
+ * texto, onde cada uma aparece (token ⟦img:rId⟧). Assim o parser consegue
+ * associar cada foto ao conteúdo em que ela está. Decompacta só o necessário
+ * (document.xml, rels e as mídias).
+ */
+export function extrairDocxComImagens(bytes: Uint8Array): DocxComImagens {
+  const arquivos = unzipSync(bytes, {
+    filter: (f) =>
+      f.name === "word/document.xml" ||
+      f.name === "word/_rels/document.xml.rels" ||
+      f.name.startsWith("word/media/"),
+  });
+  const doc = arquivos["word/document.xml"];
+  if (!doc) {
+    throw new Error("Arquivo .docx inválido (word/document.xml não encontrado).");
+  }
+
+  // rels: rId -> alvo (ex.: media/image1.png). Também os links (http).
+  const rels = new Map<string, string>();
+  const rawRels = arquivos["word/_rels/document.xml.rels"];
+  if (rawRels) {
+    const xmlRels = strFromU8(rawRels);
+    for (const m of xmlRels.matchAll(/<Relationship\b[^>]*>/g)) {
+      const id = m[0].match(/Id="([^"]+)"/)?.[1];
+      const target = m[0].match(/Target="([^"]+)"/)?.[1];
+      if (id && target) rels.set(id, target);
+    }
+  }
+
+  let xml = strFromU8(doc);
+  const links = mapaHyperlinks(arquivos);
+  xml = xml.replace(/<w:hyperlink\b[^>]*r:id="([^"]+)"[^>]*>/g, (tag, id) => {
+    const url = links.get(id);
+    return url ? `${tag} ${url} ` : tag;
+  });
+
+  // Troca cada imagem (w:drawing com r:embed) por um token no fluxo do texto.
+  const usados = new Set<string>();
+  xml = xml.replace(/<w:drawing\b[\s\S]*?<\/w:drawing>/g, (draw) => {
+    const emb = draw.match(/r:embed="([^"]+)"/)?.[1];
+    if (emb) {
+      usados.add(emb);
+      return `\n⟦img:${emb}⟧\n`;
+    }
+    return "";
+  });
+
+  xml = xml.replace(
+    /<w:tbl>[\s\S]*?<\/w:tbl>/g,
+    (tbl) => `\n${tabelaParaTexto(tbl)}\n`,
+  );
+  xml = xml.replace(/<\/w:p>/g, "\n").replace(/<w:tab[^>]*\/>/g, "\t");
+  const texto = decodificar(xml.replace(/<[^>]+>/g, ""));
+
+  // Carrega os bytes só das imagens realmente usadas e de formato conhecido.
+  const midias = new Map<string, MidiaDocx>();
+  for (const rId of usados) {
+    const target = rels.get(rId);
+    if (!target) continue;
+    const limpo = target.replace(/^\.?\/*/, "").replace(/^(\.\.\/)+/, "");
+    const data =
+      arquivos[`word/${limpo}`] ?? arquivos[limpo] ?? arquivos[`word/${target}`];
+    if (!data) continue;
+    const ext = (target.split(".").pop() ?? "").toLowerCase();
+    const mime = MIME_POR_EXT[ext];
+    if (!mime) continue; // ignora formatos estranhos (emf/wmf etc.)
+    midias.set(rId, { bytes: data, mime, ext });
+  }
+
+  return { texto, midias };
+}
+
 export function extrairTextoDocx(bytes: Uint8Array): string {
   // Só descompacta o que a gente usa (o texto e os links). As IMAGENS do
   // documento ficam de fora, então um .docx cheio de fotos é lido rápido e

@@ -67,6 +67,8 @@ export interface ImportarResult {
   quantidade?: number;
   criados?: number;
   atualizados?: number;
+  /** Id do conteúdo de cada item (mesma ordem de `itens`), pra anexar fotos. */
+  ids?: (string | null)[];
 }
 
 /**
@@ -148,10 +150,12 @@ export async function importarConteudosAction(input: {
     (existentes ?? []).map((c) => [norm(c.title), c.id]),
   );
 
-  const paraInserir: ReturnType<typeof montarLinha>[] = [];
+  // id do conteúdo de cada item (mesma ordem de `itens`), pra anexar as fotos.
+  const idsPorItem: (string | null)[] = new Array(itens.length).fill(null);
+  const novos: { idx: number; linha: ReturnType<typeof montarLinha> }[] = [];
   let atualizados = 0;
-  for (const it of itens) {
-    const linha = montarLinha(it);
+  for (let i = 0; i < itens.length; i += 1) {
+    const linha = montarLinha(itens[i]);
     const id = porTitulo.get(norm(linha.title));
     if (id) {
       // Atualiza SÓ o que vem do documento (roteiro, legenda, referência),
@@ -165,23 +169,30 @@ export async function importarConteudosAction(input: {
         })
         .eq("id", id);
       if (!error) atualizados += 1;
+      idsPorItem[i] = id;
     } else {
-      paraInserir.push(linha);
+      novos.push({ idx: i, linha });
     }
   }
 
-  if (paraInserir.length > 0) {
-    const { error } = await supabase.from("contents").insert(paraInserir);
+  if (novos.length > 0) {
+    const { data: inseridos, error } = await supabase
+      .from("contents")
+      .insert(novos.map((n) => n.linha))
+      .select("id");
     if (error) {
       return { ok: false, error: "Não foi possível criar os conteúdos." };
     }
+    (inseridos ?? []).forEach((row, k) => {
+      idsPorItem[novos[k].idx] = row.id;
+    });
   }
 
   revalidatePath("/conteudos");
   revalidatePath(`/clientes/${clientId}`);
 
   // Avisa a Vitória (planejamento) que chegou planejamento novo.
-  if (paraInserir.length > 0) {
+  if (novos.length > 0) {
     const { data: cli } = await supabase
       .from("clients")
       .select("name")
@@ -190,7 +201,7 @@ export async function importarConteudosAction(input: {
     aposResposta(() =>
       notificarPlanner({
         title: "📋 Planejamento importado",
-        body: `${paraInserir.length} conteúdo${paraInserir.length > 1 ? "s" : ""}${cli?.name ? ` · ${cli.name}` : ""}`,
+        body: `${novos.length} conteúdo${novos.length > 1 ? "s" : ""}${cli?.name ? ` · ${cli.name}` : ""}`,
         url: `/clientes/${clientId}`,
         tag: `import-${clientId}`,
       }),
@@ -200,7 +211,8 @@ export async function importarConteudosAction(input: {
   return {
     ok: true,
     quantidade: itens.length,
-    criados: paraInserir.length,
+    criados: novos.length,
     atualizados,
+    ids: idsPorItem,
   };
 }
