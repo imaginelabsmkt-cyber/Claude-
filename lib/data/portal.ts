@@ -1,6 +1,7 @@
 import "server-only";
 import { unstable_noStore as noStore } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { imagensPorConteudo } from "@/lib/data/content-images";
 import {
   inicioDaSemana,
   hojeISO,
@@ -101,6 +102,7 @@ function paraPost(c: Content): PortalPost {
     caption: limparLegenda(c.caption),
     resumo: limparLegenda(c.description), // descrição vira "resumo" pro cliente
     aguardaAprovacao: c.status === "Aprovação do cliente",
+    imagens: [], // preenchido depois (imagensPorConteudo)
   };
 }
 
@@ -224,6 +226,7 @@ export async function carregarPortal(
           ? c.description.trim()
           : null,
       storyboardUrl: c.storyboard_url ?? null,
+      imagens: [], // preenchido depois (imagensPorConteudo)
       situacao: estaGravado(c.status)
         ? ("gravado" as const)
         : !c.recording_date
@@ -383,6 +386,21 @@ export async function carregarPortal(
     .is("archived_at", null)
     .neq("status", "Feita")
     .order("created_at", { ascending: true });
+
+  // Fotos de referência de tudo que o cliente vê (posts e gravações).
+  const comImagens = [
+    ...postsSemana,
+    ...postsMes,
+    ...gravacoesSemana,
+    ...emProducao,
+    ...resumoMes.jaFeitos,
+    ...pausadosCancelados,
+  ];
+  const mapaImgs = await imagensPorConteudo(
+    admin,
+    comImagens.map((x) => x.id),
+  );
+  for (const item of comImagens) item.imagens = mapaImgs.get(item.id) ?? [];
 
   return {
     cliente,

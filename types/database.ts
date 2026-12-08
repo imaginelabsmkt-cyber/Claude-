@@ -215,6 +215,23 @@ export type ClientFileInsert = Omit<ClientFile, "id" | "created_at"> & {
   id?: UUID;
 };
 
+/** content_images — fotos de referência de cada conteúdo (bucket client-files). */
+export type ContentImage = {
+  id: UUID;
+  content_id: UUID;
+  path: string;
+  file_name: string | null;
+  size_bytes: number | null;
+  mime_type: string | null;
+  position: number;
+  uploaded_by: UUID | null;
+  created_at: ISODateString;
+}
+export type ContentImageInsert = Omit<ContentImage, "id" | "created_at"> & {
+  id?: UUID;
+  position?: number;
+};
+
 /** client_onboarding — DNA/onboarding do cliente (JSONB flexível). */
 export type ClientOnboarding = {
   client_id: UUID;
@@ -706,6 +723,12 @@ export interface Database {
         Row: ClientReport;
         Insert: ClientReportInsert;
         Update: Partial<ClientReportInsert>;
+        Relationships: [];
+      };
+      content_images: {
+        Row: ContentImage;
+        Insert: ContentImageInsert;
+        Update: Partial<ContentImageInsert>;
         Relationships: [];
       };
       client_diagnostics: {

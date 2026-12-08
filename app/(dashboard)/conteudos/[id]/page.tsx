@@ -25,6 +25,8 @@ import {
 } from "@/components/contents/production-stages";
 import { CoverPanel } from "@/components/contents/cover-panel";
 import { PlanejamentoDatas } from "@/components/contents/planejamento-datas";
+import { ContentImages } from "@/components/contents/content-images";
+import { listarImagensConteudo } from "@/lib/data/content-images";
 import {
   proximaAcao,
   responsavelAtual,
@@ -57,13 +59,15 @@ export default async function ConteudoPage({ params }: PageProps) {
   const conteudo = await getContent(params.id);
   if (!conteudo) notFound();
 
-  const [cliente, perfis, historico, comentarios, ctx] = await Promise.all([
-    obterCliente(conteudo.client_id),
-    listProfiles(),
-    listHistorico(conteudo.id),
-    listComentarios(conteudo.id),
-    getAuthContext(),
-  ]);
+  const [cliente, perfis, historico, comentarios, ctx, imagens] =
+    await Promise.all([
+      obterCliente(conteudo.client_id),
+      listProfiles(),
+      listHistorico(conteudo.id),
+      listComentarios(conteudo.id),
+      getAuthContext(),
+      listarImagensConteudo(conteudo.id),
+    ]);
   const { porId, planner, producer } = indexarPerfis(perfis);
   const nomePorId = new Map(perfis.map((p) => [p.id, p.name]));
   const comentariosView = comentarios.map((c) => ({
@@ -189,6 +193,13 @@ export default async function ConteudoPage({ params }: PageProps) {
 
       {/* Produção por etapa (editável) */}
       <ProductionStages content={conteudo} />
+
+      {/* Fotos de referência (sobe no sistema; o cliente vê no painel) */}
+      <ContentImages
+        contentId={conteudo.id}
+        clientId={conteudo.client_id}
+        imagens={imagens}
+      />
 
       {/* Observações */}
       {conteudo.notes ? (

@@ -58,6 +58,13 @@ export function statusClientePost(
 }
 
 /** Item de conteúdo enxuto para o portal (nada de campos internos). */
+/** Foto de referência (link assinado temporário). */
+export interface ImagemRef {
+  id: string;
+  url: string;
+  name: string;
+}
+
 export interface PortalPost {
   id: string;
   title: string;
@@ -67,6 +74,7 @@ export interface PortalPost {
   caption: string | null; // legenda (o roteiro é interno, não vai pro cliente)
   resumo: string | null; // resumo do conteúdo (do campo Descrição) p/ o cliente
   aguardaAprovacao: boolean;
+  imagens: ImagemRef[]; // fotos de referência
 }
 
 export interface PortalDemanda {
@@ -110,6 +118,7 @@ export interface PortalGravacao {
   materiais: string[]; // o que levar
   orientacoes: string | null; // ideias/briefing do ensaio (storyboard em texto)
   storyboardUrl: string | null; // link do storyboard (Canva/Drive) p/ ensaio
+  imagens: ImagemRef[]; // fotos de referência
 }
 
 /** Resumo do mês para o cliente: quanto foi planejado x já publicado. */

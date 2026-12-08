@@ -246,6 +246,41 @@ function CalendarioMes({ posts }: { posts: PortalPost[] }) {
   );
 }
 
+/** Tira de fotos de referência (abre a imagem cheia ao tocar). */
+function FotosReferencia({
+  imagens,
+}: {
+  imagens: { id: string; url: string; name: string }[];
+}) {
+  if (!imagens || imagens.length === 0) return null;
+  return (
+    <div className="mt-2">
+      <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-gray-400">
+        Referências
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {imagens.map((img) => (
+          <a
+            key={img.id}
+            href={img.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block h-16 w-16 overflow-hidden rounded-lg border border-black/5 bg-gray-100"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={img.url}
+              alt={img.name}
+              loading="lazy"
+              className="h-full w-full object-cover"
+            />
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function CartaoPost({
   post,
   expandida = false,
@@ -282,6 +317,8 @@ function CartaoPost({
       <h3 className="mt-2 text-[15px] font-semibold leading-snug text-gray-900">
         {post.title}
       </h3>
+
+      <FotosReferencia imagens={post.imagens} />
 
       {expandida && post.resumo ? (
         <div className="mt-2 rounded-xl border border-brand-100 bg-brand-50/50 p-3">
@@ -1027,6 +1064,8 @@ function CartaoGravacao({ grav }: { grav: PortalGravacao }) {
           ) : null}
         </>
       ) : null}
+
+      <FotosReferencia imagens={grav.imagens} />
 
       {temRoteiro ? (
         <>
