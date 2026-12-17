@@ -101,10 +101,10 @@ export async function reconciliarTarefasGoogle(): Promise<void> {
       // Vídeo editado => gera a demanda de capa (arte).
       await criarCapaDoVideo(sb, s.content_id);
 
-      await fetch(
-        `https://www.googleapis.com/tasks/v1/lists/@default/tasks/${s.external_id}`,
-        { method: "DELETE", headers: { Authorization: `Bearer ${token}` } },
-      );
+      // NÃO apaga a tarefa do Google: ela já está concluída (a pessoa deu o
+      // check) e fica de REGISTRO do que foi feito no dia. Só solta o vínculo
+      // local, pra o sistema não reprocessar e pra uma nova edição (Ajustes)
+      // criar uma tarefa nova em vez de mexer nesta.
       await sb
         .from("google_sync")
         .delete()
